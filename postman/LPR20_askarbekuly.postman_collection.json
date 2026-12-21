@@ -1,0 +1,616 @@
+{
+  "info": {
+    "_postman_id": "8016e4e2-ed6c-430a-9602-c988f0d45504",
+    "name": "LPR20 Аскарбекулы",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "0. GET ping",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Код 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"pong и студент\", () => {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.message).to.eql(\"pong\");",
+              "    pm.expect(body.student).to.eql(\"askarbekuly\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/ping",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "ping"
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "0. POST login (токен)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Код 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Выдан токен\", () => pm.expect(body.payload.token).to.be.a(\"string\"));",
+              "pm.environment.set(\"token\", body.payload.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/login",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{login_email}}\",\n  \"password\": \"{{login_password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "1. GET список (per_page, sort)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Код 200\", () => pm.response.to.have.status(200));",
+              "",
+              "const body = pm.response.json();",
+              "pm.test(\"Формат C: code, payload, timestamp, sign\", () => {",
+              "    pm.expect(body.code).to.eql(pm.response.code);",
+              "    pm.expect(body).to.have.property(\"payload\");",
+              "    pm.expect(body.timestamp).to.be.a(\"string\");",
+              "    pm.expect(body.sign).to.include(\"askarbekuly/\");",
+              "});",
+              "",
+              "pm.test(\"Две записи и блок page\", () => {",
+              "    pm.expect(body.payload).to.have.lengthOf(2);",
+              "    pm.expect(body.page.size).to.eql(2);",
+              "    pm.expect(body.page.total_items).to.be.a(\"number\");",
+              "});",
+              "pm.test(\"Сортировка по убыванию стажа\", () => {",
+              "    pm.expect(body.payload[0].experience_years).to.be.at.least(body.payload[1].experience_years);",
+              "});",
+              "pm.test(\"Логическое поле — yes/no\", () => pm.expect(body.payload[0].accepts_online).to.be.oneOf([\"yes\", \"no\"]));",
+              "pm.environment.set(\"department_id\", body.payload[0].department.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/doctors?per_page=2&sort=-experience_years",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "doctors"
+          ],
+          "query": [
+            {
+              "key": "per_page",
+              "value": "2"
+            },
+            {
+              "key": "sort",
+              "value": "-experience_years"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "2. POST создать",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Код 201\", () => pm.response.to.have.status(201));",
+              "",
+              "const body = pm.response.json();",
+              "pm.test(\"Формат C: code, payload, timestamp, sign\", () => {",
+              "    pm.expect(body.code).to.eql(pm.response.code);",
+              "    pm.expect(body).to.have.property(\"payload\");",
+              "    pm.expect(body.timestamp).to.be.a(\"string\");",
+              "    pm.expect(body.sign).to.include(\"askarbekuly/\");",
+              "});",
+              "",
+              "pm.test(\"Есть id и заголовок Location\", () => {",
+              "    pm.expect(body.payload.id).to.be.a(\"number\");",
+              "    pm.expect(pm.response.headers.get(\"Location\")).to.include(\"/api/doctors/\" + body.payload.id);",
+              "});",
+              "pm.test(\"accepts_online = yes\", () => pm.expect(body.payload.accepts_online).to.eql(\"yes\"));",
+              "pm.environment.set(\"item_id\", body.payload.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/doctors",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "doctors"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"department_id\": {{department_id}},\n  \"full_name\": \"Постманов Пётр Петрович\",\n  \"specialty\": \"Терапевт\",\n  \"experience_years\": 9,\n  \"cabinet\": \"215\",\n  \"accepts_online\": \"yes\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "3. POST пустое тело",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Код 422\", () => pm.response.to.have.status(422));",
+              "const body = pm.response.json();",
+              "pm.test(\"Ошибка в формате C\", () => {",
+              "    pm.expect(body.code).to.eql(422);",
+              "    pm.expect(body.payload).to.be.null;",
+              "    pm.expect(body.error).to.be.a(\"string\");",
+              "});",
+              "pm.test(\"invalid содержит full_name и department_id\", () => {",
+              "    pm.expect(body.invalid).to.have.property(\"full_name\");",
+              "    pm.expect(body.invalid).to.have.property(\"department_id\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/doctors",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "doctors"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "4. GET одна запись",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Код 200\", () => pm.response.to.have.status(200));",
+              "",
+              "const body = pm.response.json();",
+              "pm.test(\"Формат C: code, payload, timestamp, sign\", () => {",
+              "    pm.expect(body.code).to.eql(pm.response.code);",
+              "    pm.expect(body).to.have.property(\"payload\");",
+              "    pm.expect(body.timestamp).to.be.a(\"string\");",
+              "    pm.expect(body.sign).to.include(\"askarbekuly/\");",
+              "});",
+              "",
+              "pm.test(\"Та же запись с вложенным отделением\", () => {",
+              "    pm.expect(body.payload.id).to.eql(Number(pm.environment.get(\"item_id\")));",
+              "    pm.expect(body.payload.department.name).to.be.a(\"string\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/doctors/{{item_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "doctors",
+            "{{item_id}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "5. PATCH одно поле",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Код 200\", () => pm.response.to.have.status(200));",
+              "",
+              "const body = pm.response.json();",
+              "pm.test(\"Формат C: code, payload, timestamp, sign\", () => {",
+              "    pm.expect(body.code).to.eql(pm.response.code);",
+              "    pm.expect(body).to.have.property(\"payload\");",
+              "    pm.expect(body.timestamp).to.be.a(\"string\");",
+              "    pm.expect(body.sign).to.include(\"askarbekuly/\");",
+              "});",
+              "",
+              "pm.test(\"Стаж изменён, остальное на месте\", () => {",
+              "    pm.expect(body.payload.experience_years).to.eql(10);",
+              "    pm.expect(body.payload.full_name).to.eql(\"Постманов Пётр Петрович\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/doctors/{{item_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "doctors",
+            "{{item_id}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"experience_years\": 10\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "6. PUT одно поле",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Код 422\", () => pm.response.to.have.status(422));",
+              "const body = pm.response.json();",
+              "pm.test(\"PUT требует все поля\", () => {",
+              "    pm.expect(body.code).to.eql(422);",
+              "    pm.expect(body.invalid).to.have.property(\"full_name\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/doctors/{{item_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "doctors",
+            "{{item_id}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"experience_years\": 11\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "7. DELETE",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Код 204\", () => pm.response.to.have.status(204));",
+              "pm.test(\"Тело пустое\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/doctors/{{item_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "doctors",
+            "{{item_id}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "8. GET после удаления",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Код 404\", () => pm.response.to.have.status(404));",
+              "const body = pm.response.json();",
+              "pm.test(\"Ошибка в формате C без invalid\", () => {",
+              "    pm.expect(body.code).to.eql(404);",
+              "    pm.expect(body.payload).to.be.null;",
+              "    pm.expect(body).to.not.have.property(\"invalid\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/doctors/{{item_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "doctors",
+            "{{item_id}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "9. GET статистика (sum)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Код 200\", () => pm.response.to.have.status(200));",
+              "",
+              "const body = pm.response.json();",
+              "pm.test(\"Формат C: code, payload, timestamp, sign\", () => {",
+              "    pm.expect(body.code).to.eql(pm.response.code);",
+              "    pm.expect(body).to.have.property(\"payload\");",
+              "    pm.expect(body.timestamp).to.be.a(\"string\");",
+              "    pm.expect(body.sign).to.include(\"askarbekuly/\");",
+              "});",
+              "",
+              "pm.test(\"Сумма стажа всего и по отделениям\", () => {",
+              "    pm.expect(body.payload.total).to.be.a(\"number\");",
+              "    pm.expect(body.payload.experience_years_sum).to.be.a(\"number\");",
+              "    const sum = body.payload.departments.reduce((s, d) => s + d.experience_years_sum, 0);",
+              "    pm.expect(sum).to.eql(body.payload.experience_years_sum);",
+              "});",
+              "pm.test(\"Заголовок X-Student\", () => pm.expect(pm.response.headers.get(\"X-Student\")).to.eql(\"askarbekuly\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/doctors-stats",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "doctors-stats"
+          ]
+        }
+      }
+    },
+    {
+      "name": "10. POST без токена",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Код 401\", () => pm.response.to.have.status(401));",
+              "const body = pm.response.json();",
+              "pm.test(\"Ошибка 401 в формате C\", () => {",
+              "    pm.expect(body.code).to.eql(401);",
+              "    pm.expect(body.payload).to.be.null;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/doctors",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "doctors"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"department_id\": {{department_id}},\n  \"full_name\": \"Постманов Пётр Петрович\",\n  \"specialty\": \"Терапевт\",\n  \"experience_years\": 9,\n  \"cabinet\": \"215\",\n  \"accepts_online\": \"yes\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    }
+  ]
+}
