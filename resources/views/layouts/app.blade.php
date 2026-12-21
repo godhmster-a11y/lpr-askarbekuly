@@ -10,6 +10,7 @@
         <div class="container">
             <a class="navbar-brand" href="{{ route('catalog.index') }}">{{ config('app.name') }}</a>
             <div class="navbar-nav">
+                <a class="nav-link text-light" href="{{ route('doctors.index') }}">Врачи (БД)</a>
                 <a class="nav-link text-light" href="{{ route('catalog.department') }}">Отделения</a>
                 <a class="nav-link text-light" href="{{ route('catalog.stats') }}">Статистика</a>
                 <a class="nav-link text-light" href="{{ route('feedback.form') }}">Обратная связь</a>
