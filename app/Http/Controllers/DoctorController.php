@@ -53,6 +53,8 @@ class DoctorController extends Controller
 
     public function destroy(Doctor $doctor)
     {
-        //
+        $doctor->delete();
+
+        return redirect()->route('doctors.index')->with('status', "Удалено: {$doctor->full_name}");
     }
 }
