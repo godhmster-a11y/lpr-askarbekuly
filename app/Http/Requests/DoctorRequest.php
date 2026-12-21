@@ -26,6 +26,8 @@ class DoctorRequest extends FormRequest
             'experience_years' => ['required', 'integer', 'between:0,60'],
             'cabinet'          => ['required', 'string', 'max:10', 'regex:/^\d{1,3}[А-ЯA-Z]?$/u'],
             'accepts_online'   => ['boolean'],
+            'services'         => ['array'],
+            'services.*'       => ['integer', 'exists:services,id'],
         ];
     }
 
@@ -40,6 +42,7 @@ class DoctorRequest extends FormRequest
             'full_name.unique' => 'В этом отделении уже есть врач с таким ФИО.',
             'cabinet.regex'    => 'Кабинет — от 1 до 3 цифр и, при необходимости, одна заглавная буква (например, 312А).',
             'department_id.exists' => 'Выбранное отделение не существует.',
+            'services.*.exists'    => 'Выбрана несуществующая услуга.',
         ];
     }
 

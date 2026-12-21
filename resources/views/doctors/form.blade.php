@@ -48,7 +48,18 @@
             <label class="form-check-label" for="accepts_online">Принимает онлайн</label>
         </div>
 
-        <button class="btn btn-primary">Сохранить</button>
-        <a href="{{ route('doctors.index') }}" class="btn btn-link">Отмена</a>
+        <label class="form-label">Услуги</label>
+        @foreach ($services as $service)
+            <div class="form-check">
+                <input type="checkbox" name="services[]" value="{{ $service->id }}" class="form-check-input"
+                       id="service_{{ $service->id }}"
+                       @checked(in_array($service->id, old('services', $doctor->services->pluck('id')->all())))>
+                <label class="form-check-label" for="service_{{ $service->id }}">{{ $service->name }}</label>
+            </div>
+        @endforeach
+        @error('services.*') <div class="text-danger small">{{ $message }}</div> @enderror
+
+        <button class="btn btn-primary mt-3">Сохранить</button>
+        <a href="{{ route('doctors.index') }}" class="btn btn-link mt-3">Отмена</a>
     </form>
 @endsection
