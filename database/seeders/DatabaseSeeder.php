@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Department;
 use App\Models\Doctor;
 use App\Models\Service;
+use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -14,6 +15,12 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
+        User::factory()->create([
+            'name'     => 'API Tester',
+            'email'    => 'api@lpr.test',
+            'password' => 'lpr20-secret',
+        ]);
+
         $departments = Department::factory()->count(3)->create();
 
         $doctors = Doctor::factory()
