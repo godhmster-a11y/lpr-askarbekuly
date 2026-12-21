@@ -16,6 +16,10 @@ class DoctorController extends Controller
         $request->validate([
             'sort'     => ['sometimes', 'in:full_name,-full_name,experience_years,-experience_years,cabinet,-cabinet'],
             'per_page' => ['sometimes', 'integer', 'between:1,50'],
+        ], [
+            'sort.in'          => 'Сортировка возможна только по full_name, experience_years, cabinet (с «-» — по убыванию).',
+            'per_page.integer' => 'per_page должно быть целым числом.',
+            'per_page.between' => 'per_page — от :min до :max.',
         ]);
 
         $query = Doctor::with('department');
